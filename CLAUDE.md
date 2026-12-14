@@ -82,6 +82,8 @@ src/
                         modo voz de Kyary (STT continuo + Gemini + TTS) usa expo-speech-recognition
                         (Web Speech API en web, reconocedor nativo en Android; free, sin costo).
     update/             releaseClient.ts (GitHub Releases) + androidUpdater.ts (instalar APK)
+    widget/             Widget de kanji para Android (react-native-android-widget, config en
+                        app.json). Ver "Widget de kanji" abajo.
   services/             kyary.ts (cliente Gemini)
   data/                 datasets: kana, kanji, vocabulario, antónimos, frases, números,
                         fechas/horas, strokes
@@ -545,6 +547,24 @@ No llames a `Haptics` desde un modo (la excepción es el tic de cada trazo del D
 modos de elegir, `GameFooter chosen` saca del cartel lo tuyo: tu opción ya queda a la vista.
 Los modos de `GameScreen` no llevan eyebrow ("PALABRA GUIADA · VOCABULARIO" se sacó el
 2026-11-10): con largo fijo solo la barra; sin largo, "読 · Lectura".
+
+## Widget de kanji (Android) — `src/features/widget/`
+
+Un kanji con significado, 音 y 訓 (y la oración de ejemplo si es grande). Dos widgets en
+`app.json`: **Kanji** (inicio, redimensionable) y **KanjiLock** (pantalla de bloqueo, sin
+tarjeta; Android 16 QPR2+ o tablets). Diseño de referencia: canvas "Widget de kanji · Kanami".
+
+- Corre en un **headless task** (`registerKanjiWidget` en `index.ts`), sin providers: lee
+  `app-settings.json` (paleta + tema) y guarda su estado en `widget-kanji.json`.
+- Mazo: `kanjiWidgetDeck.ts` (solo caracteres; la ficha sale de `kanji.ts`). Uno por día y
+  **↻** saca otro. **No hay botón APRENDIDO en el widget** (a pedido: ensuciaba el diseño):
+  `learned` del estado se marca desde la app.
+- La disposición sale del tamaño en dp (`pickKanjiWidgetLayout`): finito 4×1 · 2×2 · 4×2 ·
+  4×4 · pantalla completa. Al cambiar paleta/tema en Perfil, `useSyncKanjiWidget` lo redibuja.
+- 4×4 y pantalla completa: la oración y 2 palabras de `examples` con el kanji pintado en
+  `accentInk`. El widget no tiene spans: el corte de renglón lo calcula el engine
+  (`layoutHighlightedLines`, en los espacios) y cada tramo es un texto aparte.
+- `kanjiWidgetPlatform.android.ts` / `.ts`: en web/iOS todo es no-op. Necesita build nativo.
 
 ## Kyary (IA) — `src/services/kyary.ts` · ESCONDIDA
 

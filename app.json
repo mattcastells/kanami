@@ -33,7 +33,47 @@
     "plugins": [
       "expo-font",
       "./plugins/withProguardRules",
-      "expo-speech-recognition"
+      "expo-speech-recognition",
+      [
+        "react-native-android-widget",
+        {
+          "fonts": [
+            "./node_modules/@expo-google-fonts/klee-one/600SemiBold/KleeOne_600SemiBold.ttf",
+            "./node_modules/@expo-google-fonts/zen-maru-gothic/900Black/ZenMaruGothic_900Black.ttf",
+            "./node_modules/@expo-google-fonts/zen-maru-gothic/500Medium/ZenMaruGothic_500Medium.ttf"
+          ],
+          "widgets": [
+            {
+              "name": "Kanji",
+              "label": "Kanji",
+              "description": "Un kanji con su significado, 音 y 訓",
+              "minWidth": "110dp",
+              "minHeight": "40dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "maxResizeWidth": "800dp",
+              "maxResizeHeight": "1000dp",
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 3600000,
+              "widgetCategory": "home_screen"
+            },
+            {
+              "name": "KanjiLock",
+              "label": "Kanji · bloqueo",
+              "description": "El kanji del día sobre la pantalla de bloqueo",
+              "minWidth": "180dp",
+              "minHeight": "80dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "maxResizeWidth": "800dp",
+              "maxResizeHeight": "400dp",
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 3600000,
+              "widgetCategory": "keyguard"
+            }
+          ]
+        }
+      ]
     ]
   }
 }

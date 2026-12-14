@@ -19,6 +19,7 @@ import { KanjiProgressProvider } from './src/features/kanji/KanjiProgressProvide
 import { ProgressProvider } from './src/features/progress/ProgressProvider';
 import { SrsProvider } from './src/features/srs/SrsProvider';
 import { WeakProvider } from './src/features/weak/WeakProvider';
+import { useSyncKanjiWidget } from './src/features/widget/useSyncKanjiWidget';
 import { AppSettingsProvider } from './src/settings/AppSettingsProvider';
 import { AppThemeProvider, useAppTheme } from './src/theme/AppThemeProvider';
 
@@ -64,6 +65,7 @@ export default function App() {
 function AppShell() {
   const { theme, mode } = useAppTheme();
   const isDark = mode === 'dark';
+  useSyncKanjiWidget();
 
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof document === 'undefined') {
