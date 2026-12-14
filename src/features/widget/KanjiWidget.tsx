@@ -183,13 +183,58 @@ function RefreshButton({ p, size = 32 }: { p: Palette; size?: number }) {
   );
 }
 
-// "音 サン": la marca chica en bermellón y la lectura grande.
-function Reading({ mark, text, size, p }: { mark: string; text: string; size: number; p: Palette }) {
+// "訓 やま": la marca chica en bermellón y la lectura grande. Con `stretch` ocupa el
+// ancho de su columna y la lectura se achica si no entra (sin `stretch` no tiene un
+// ancho contra el cual achicarse).
+function Reading({
+  mark,
+  text,
+  size,
+  p,
+  stretch = false,
+}: {
+  mark: string;
+  text: string;
+  size: number;
+  p: Palette;
+  stretch?: boolean;
+}) {
   return (
-    <FlexWidget style={{ flexDirection: 'row', alignItems: 'center', flexGap: 6 }}>
+    <FlexWidget
+      style={{ flexDirection: 'row', alignItems: 'center', flexGap: 6, width: stretch ? 'match_parent' : undefined }}
+    >
       <Label text={mark} size={Math.round(size * 0.6)} color={p.accentInk} />
-      <Label text={text} size={size} color={p.ink} fit />
+      {stretch ? (
+        <FlexWidget style={{ flex: 1 }}>
+          <Label text={text} size={size} color={p.ink} fit />
+        </FlexWidget>
+      ) : (
+        <Label text={text} size={size} color={p.ink} fit />
+      )}
     </FlexWidget>
+  );
+}
+
+// Las dos lecturas, una debajo de la otra: la japonesa (訓) arriba, la china (音) abajo.
+// `short`: solo la lectura principal de cada una (2×2, donde no hay ancho para achicar).
+function Readings({
+  card,
+  size,
+  p,
+  stretch,
+  short = false,
+}: {
+  card: KanjiWidgetCard;
+  size: number;
+  p: Palette;
+  stretch?: boolean;
+  short?: boolean;
+}) {
+  return (
+    <>
+      <Reading mark="訓" text={short ? card.kunFirst : card.kun} size={size} p={p} stretch={stretch} />
+      <Reading mark="音" text={short ? card.onFirst : card.on} size={size} p={p} stretch={stretch} />
+    </>
   );
 }
 
@@ -312,8 +357,15 @@ export function KanjiWidget({ card, learnedCount, layout, width, height, colors 
   if (!card) return <AllLearned p={p} learnedCount={learnedCount} />;
 
   if (layout === 'row') {
-    // Finito: kanji · significado · 音 | 訓 en dos columnas · ↻
+    // Finito (4×1): kanji · [significado / 訓 / 音] · ↻. Lo único que se estira es la
+    // columna del medio: el kanji y el ↻ tienen ancho fijo y nunca quedan afuera.
+    // (Antes 音 y 訓 iban en columnas de ancho fijo: a ~260dp no entraban, el
+    // significado se achicaba a cero y el ↻ quedaba fuera del widget.)
+    const line = Math.max(12, Math.min(19, Math.floor((innerH - 10) / 3 / 1.4)));
+    const threeLines = innerH >= 64;
+    const reading = threeLines ? line : Math.max(12, Math.min(19, Math.floor((innerH - 8) / 2 / 1.4)));
     const tile = Math.min(58, innerH - 20);
+    const showTile = innerW >= 200 && tile >= 36;
     return (
       <Frame p={p} padding={0}>
         <FlexWidget
@@ -322,22 +374,17 @@ export function KanjiWidget({ card, learnedCount, layout, width, height, colors 
             height: 'match_parent',
             flexDirection: 'row',
             alignItems: 'center',
-            flexGap: 14,
+            flexGap: 12,
             paddingLeft: 12,
-            paddingRight: 14,
+            paddingRight: 12,
           }}
         >
-          <KanjiTile char={card.char} size={tile} p={p} />
-          <FlexWidget style={{ flex: 1 }}>
-            <Label text={card.meaning} size={21} color={p.ink} font={UI} maxLines={2} fit />
-          </FlexWidget>
-          <FlexWidget style={{ flexDirection: 'column', alignItems: 'center' }}>
-            <Label text="音" size={12} color={p.accentInk} />
-            <Label text={card.onFirst} size={21} color={p.ink} />
-          </FlexWidget>
-          <FlexWidget style={{ flexDirection: 'column', alignItems: 'center' }}>
-            <Label text="訓" size={12} color={p.accentInk} />
-            <Label text={card.kunFirst} size={21} color={p.ink} />
+          {showTile ? <KanjiTile char={card.char} size={tile} p={p} /> : null}
+          <FlexWidget style={{ flex: 1, flexDirection: 'column' }}>
+            {threeLines ? (
+              <Label text={card.meaning} size={line + 2} color={p.ink} font={UI} fit />
+            ) : null}
+            <Readings card={card} size={reading} p={p} stretch />
           </FlexWidget>
           <RefreshButton p={p} />
         </FlexWidget>
@@ -346,12 +393,21 @@ export function KanjiWidget({ card, learnedCount, layout, width, height, colors 
   }
 
   if (layout === 'small') {
-    // 2×2: sin botón (no entra sin tapar el kanji). Tocarlo abre la app.
-    const glyph = Math.round(Math.min(84, innerH * 0.48, innerW * 0.52));
-    const dot = 10;
+    // 2×2: kanji, significado y las dos lecturas; el ↻ en la esquina de arriba a la
+    // derecha. El kanji nunca es más ancho que el hueco que dejan los dos márgenes del
+    // botón, así no se pisan.
+    const button = 30;
+    const buttonBox = button + 2;
+    const inset = 10;
+    const reading = 15;
+    const meaning = 18;
+    const textH = meaning * 1.35 + 2 * reading * 1.4 + 3 * 2;
+    const glyph = Math.round(
+      Math.max(36, Math.min(84, (innerH - 2 * inset - textH) / 1.35, innerW - 2 * (buttonBox + inset + 4))),
+    );
     return (
       <OverlapWidget style={{ width: 'match_parent', height: 'match_parent' }} clickAction="OPEN_APP">
-        <Frame p={p} padding={10}>
+        <Frame p={p} padding={inset}>
           <FlexWidget
             style={{
               width: 'match_parent',
@@ -359,24 +415,17 @@ export function KanjiWidget({ card, learnedCount, layout, width, height, colors 
               flexDirection: 'column',
               justifyContent: 'center',
               alignItems: 'center',
-              flexGap: 4,
+              flexGap: 2,
             }}
           >
             <Label text={card.char} size={glyph} color={p.ink} />
-            <Label text={card.meaning} size={19} color={p.ink} font={UI} align="center" maxLines={2} />
-            <Label text={`${card.onFirst} ・ ${card.kunFirst}`} size={16} color={p.sub} align="center" fit />
+            <Label text={card.meaning} size={meaning} color={p.ink} font={UI} align="center" fit />
+            <Readings card={card} size={reading} p={p} short />
           </FlexWidget>
         </Frame>
-        <FlexWidget
-          style={{
-            width: dot,
-            height: dot,
-            borderRadius: dot / 2,
-            backgroundColor: p.accent,
-            marginLeft: width - dot - 16,
-            marginTop: 16,
-          }}
-        />
+        <FlexWidget style={{ marginLeft: width - buttonBox - inset, marginTop: inset }}>
+          <RefreshButton p={p} size={button} />
+        </FlexWidget>
       </OverlapWidget>
     );
   }
@@ -399,8 +448,7 @@ export function KanjiWidget({ card, learnedCount, layout, width, height, colors 
           <KanjiTile char={card.char} size={tile} p={p} />
           <FlexWidget style={{ flex: 1, flexDirection: 'column', flexGap: 8 }}>
             <MeaningRow card={card} size={27} p={p} />
-            <Reading mark="音" text={card.on} size={25} p={p} />
-            <Reading mark="訓" text={card.kun} size={25} p={p} />
+            <Readings card={card} size={25} p={p} stretch />
           </FlexWidget>
         </FlexWidget>
       </Frame>
@@ -422,8 +470,7 @@ export function KanjiWidget({ card, learnedCount, layout, width, height, colors 
             <KanjiTile char={card.char} size={tile} p={p} />
             <FlexWidget style={{ flex: 1, flexDirection: 'column', flexGap: 8 }}>
               <MeaningRow card={card} size={27} p={p} />
-              <Reading mark="音" text={card.on} size={26} p={p} />
-              <Reading mark="訓" text={card.kun} size={26} p={p} />
+              <Readings card={card} size={26} p={p} stretch />
             </FlexWidget>
           </FlexWidget>
           <FlexWidget style={{ width: 'match_parent', height: 2, backgroundColor: p.hair }} />
@@ -453,7 +500,8 @@ export function KanjiWidget({ card, learnedCount, layout, width, height, colors 
   }
 
   // full: pantalla completa (o casi). Todo centrado y más grande; ↻ arriba a la derecha.
-  const tile = Math.round(Math.min(216, innerW - 120, innerH * 0.32));
+  // 0.27 del alto: las dos lecturas van apiladas (訓 arriba, 音 abajo) y ocupan un renglón más.
+  const tile = Math.round(Math.min(216, innerW - 120, innerH * 0.27));
   return (
     <Frame p={p} padding={20}>
       <FlexWidget
@@ -463,11 +511,10 @@ export function KanjiWidget({ card, learnedCount, layout, width, height, colors 
           <RefreshButton p={p} size={44} />
         </FlexWidget>
         <KanjiTile char={card.char} size={tile} p={p} />
-        <FlexWidget style={{ height: 24 }} />
+        <FlexWidget style={{ height: 20 }} />
         <Label text={card.meaning} size={34} color={p.ink} font={UI} align="center" maxLines={2} />
-        <FlexWidget style={{ flexDirection: 'row', flexGap: 26, marginTop: 12 }}>
-          <Reading mark="音" text={card.on} size={28} p={p} />
-          <Reading mark="訓" text={card.kun} size={28} p={p} />
+        <FlexWidget style={{ flexDirection: 'column', alignItems: 'center', flexGap: 4, marginTop: 12 }}>
+          <Readings card={card} size={28} p={p} />
         </FlexWidget>
         <FlexWidget style={{ flex: 1 }} />
         {card.words.length > 0 ? (
@@ -566,8 +613,8 @@ export function KanjiLockWidget({ card, height }: { card: KanjiWidgetCard | null
           <LockLabel text={card.char} size={glyph} color={LOCK_INK} />
           <FlexWidget style={{ flex: 1, flexDirection: 'column', flexGap: 4 }}>
             <LockLabel text={card.meaning} size={22} color={LOCK_INK} font={UI} />
-            <LockLabel text={`音 ${card.on}`} size={17} color={LOCK_SUB} />
             <LockLabel text={`訓 ${card.kun}`} size={17} color={LOCK_SUB} />
+            <LockLabel text={`音 ${card.on}`} size={17} color={LOCK_SUB} />
           </FlexWidget>
         </>
       ) : (

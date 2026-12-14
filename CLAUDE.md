@@ -550,9 +550,16 @@ Los modos de `GameScreen` no llevan eyebrow ("PALABRA GUIADA · VOCABULARIO" se 
 
 ## Widget de kanji (Android) — `src/features/widget/`
 
-Un kanji con significado, 音 y 訓 (y la oración de ejemplo si es grande). Dos widgets en
+Un kanji con significado, 訓 y 音 (y la oración de ejemplo si es grande). Dos widgets en
 `app.json`: **Kanji** (inicio, redimensionable) y **KanjiLock** (pantalla de bloqueo, sin
-tarjeta; Android 16 QPR2+ o tablets). Diseño de referencia: canvas "Widget de kanji · Kanami".
+tarjeta; Android 16 QPR2+ de stock o tablets: **Samsung/One UI no lista widgets de bloqueo de
+otras apps**, no hay nada que hacer desde el código). Diseño de referencia: canvas "Widget de kanji · Kanami".
+
+- **訓 (japonesa) arriba, 音 (china) abajo**, en todos los tamaños (2026-12-14).
+- **El ↻ está en todos los tamaños** (en el 2×2, arriba a la derecha) y nunca puede quedar
+  afuera: en el 4×1 lo único que se estira es la columna del medio (significado / 訓 / 音);
+  kanji y ↻ tienen ancho fijo. Con columnas fijas, a ~260dp (un 4×1 real en un Samsung) el ↻
+  quedaba fuera del widget. Probá los tamaños angostos, no solo los del canvas.
 
 - Corre en un **headless task** (`registerKanjiWidget` en `index.ts`), sin providers: lee
   `app-settings.json` (paleta + tema) y guarda su estado en `widget-kanji.json`.
