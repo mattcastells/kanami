@@ -560,6 +560,10 @@ otras apps**, no hay nada que hacer desde el código). Diseño de referencia: ca
   afuera: en el 4×1 lo único que se estira es la columna del medio (significado / 訓 / 音);
   kanji y ↻ tienen ancho fijo. Con columnas fijas, a ~260dp (un 4×1 real en un Samsung) el ↻
   quedaba fuera del widget. Probá los tamaños angostos, no solo los del canvas.
+- **Nada de Fragments (`<>`) en el widget.** `buildWidgetTree` llama a cada componente como
+  función y un Fragment lo hace tirar: el widget queda vacío en todos los tamaños (pasó en
+  v1.18.1). Agrupá con `FlexWidget`. Antes de taggear un cambio del widget, renderizalo con
+  `buildWidgetTree` en node (todos los kanji × todos los tamaños): `tsc` no lo atrapa.
 
 - Corre en un **headless task** (`registerKanjiWidget` en `index.ts`), sin providers: lee
   `app-settings.json` (paleta + tema) y guarda su estado en `widget-kanji.json`.

@@ -201,7 +201,7 @@ function Reading({
 }) {
   return (
     <FlexWidget
-      style={{ flexDirection: 'row', alignItems: 'center', flexGap: 6, width: stretch ? 'match_parent' : undefined }}
+      style={{ flexDirection: 'row', alignItems: 'center', flexGap: 6, ...(stretch ? { width: 'match_parent' as const } : {}) }}
     >
       <Label text={mark} size={Math.round(size * 0.6)} color={p.accentInk} />
       {stretch ? (
@@ -230,11 +230,20 @@ function Readings({
   stretch?: boolean;
   short?: boolean;
 }) {
+  // Siempre dentro de un FlexWidget: la librería NO soporta Fragments (`<>`); un componente
+  // que devuelve uno rompe el render entero y el widget queda vacío (v1.18.1).
   return (
-    <>
+    <FlexWidget
+      style={{
+        flexDirection: 'column',
+        alignItems: stretch ? 'flex-start' : 'center',
+        flexGap: 2,
+        ...(stretch ? { width: 'match_parent' as const } : {}),
+      }}
+    >
       <Reading mark="訓" text={short ? card.kunFirst : card.kun} size={size} p={p} stretch={stretch} />
       <Reading mark="音" text={short ? card.onFirst : card.on} size={size} p={p} stretch={stretch} />
-    </>
+    </FlexWidget>
   );
 }
 
@@ -608,18 +617,15 @@ export function KanjiLockWidget({ card, height }: { card: KanjiWidgetCard | null
         paddingHorizontal: 8,
       }}
     >
+      {/* Sin Fragments: la librería no los soporta (ver Readings). */}
+      <LockLabel text={card ? card.char : '合格'} size={glyph} color={LOCK_INK} />
       {card ? (
-        <>
-          <LockLabel text={card.char} size={glyph} color={LOCK_INK} />
-          <FlexWidget style={{ flex: 1, flexDirection: 'column', flexGap: 4 }}>
-            <LockLabel text={card.meaning} size={22} color={LOCK_INK} font={UI} />
-            <LockLabel text={`訓 ${card.kun}`} size={17} color={LOCK_SUB} />
-            <LockLabel text={`音 ${card.on}`} size={17} color={LOCK_SUB} />
-          </FlexWidget>
-        </>
-      ) : (
-        <LockLabel text="合格" size={glyph} color={LOCK_INK} />
-      )}
+        <FlexWidget style={{ flex: 1, flexDirection: 'column', flexGap: 4 }}>
+          <LockLabel text={card.meaning} size={22} color={LOCK_INK} font={UI} />
+          <LockLabel text={`訓 ${card.kun}`} size={17} color={LOCK_SUB} />
+          <LockLabel text={`音 ${card.on}`} size={17} color={LOCK_SUB} />
+        </FlexWidget>
+      ) : null}
     </FlexWidget>
   );
 }
